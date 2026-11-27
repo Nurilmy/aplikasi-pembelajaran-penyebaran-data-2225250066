@@ -1,7 +1,7 @@
-
 import { useState } from "react";
 import "./App.css";
 import MusicPlayer from "./components/MusicPlayer";
+import AIChat from "./components/AIChat";
 
 // ==========================================
 // DATA MATERI PEMBELAJARAN
@@ -364,7 +364,8 @@ function App() {
     pretest: "Pretest",
     kuis: "Kuis Interaktif",
     posttest: "Posttest",
-    hasil: "Hasil Belajar"
+    hasil: "Hasil Belajar",
+    ai: "AI Tutor"
   };
 
   return (
@@ -424,6 +425,13 @@ function App() {
           >
             <span>📊</span> Hasil Belajar
           </button>
+
+          <button
+            className={halaman === "ai" ? "nav-item active" : "nav-item"}
+            onClick={() => setHalaman("ai")}
+          >
+            <span>🤖</span> AI Tutor
+          </button>
         </nav>
 
         <div className="sidebar-bottom">
@@ -455,6 +463,7 @@ function App() {
               {halaman === "kuis" && "Kuis Interaktif"}
               {halaman === "posttest" && "Posttest"}
               {halaman === "hasil" && "Hasil Belajar"}
+              {halaman === "ai" && "AI Tutor"}
             </h3>
           </div>
 
@@ -1059,6 +1068,28 @@ function App() {
             >
               ← Kembali ke Beranda
             </button>
+          </section>
+        )}
+
+        {/* =====================================
+            HALAMAN AI TUTOR
+        ===================================== */}
+
+        {halaman === "ai" && (
+          <section className="page-content">
+            <div className="intro-card">
+              <div>
+                <span className="eyebrow">PENDAMPING BELAJAR</span>
+                <h1>Belajar Bersama AI Tutor 🤖</h1>
+                <p>
+                  Diskusikan materi penyebaran data dan temukan solusi
+                  melalui langkah-langkah berpikir matematika.
+                </p>
+              </div>
+              <div className="intro-icon">💡</div>
+            </div>
+
+            <AIChat />
           </section>
         )}
 
