@@ -27,7 +27,7 @@ function AIChat() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3001/api/chat", {
+      const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -50,7 +50,7 @@ function AIChat() {
         ...prev,
         {
           role: "assistant",
-          text: "Maaf, AI Tutor belum dapat terhubung. Pastikan server berjalan di port 3001.",
+          text: "Maaf, AI Tutor sedang mengalami gangguan. Coba kirim ulang pertanyaanmu sebentar lagi.",
         },
       ]);
     } finally {
@@ -99,4 +99,4 @@ function AIChat() {
   );
 }
 
-export default AIChat; 
+export default AIChat;
