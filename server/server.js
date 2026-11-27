@@ -7,65 +7,60 @@ import { GoogleGenAI } from "@google/genai";
 dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 3001;
+
 app.use(cors());
 app.use(express.json());
 
-const PORT = 3001;
 const MODEL_NAME = "gemini-3.8-flash";
 
 const ai = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   : null;
 
-// JAWABAN CADANGAN
 function fallbackTutor(message) {
   const text = message.toLowerCase();
 
   if (text.includes("jangkauan interkuartil") || text.includes("iqr")) {
-    return "Jangkauan interkuartil (IQR) adalah selisih antara kuartil ketiga (Q3) dan kuartil pertama (Q1). Rumusnya: IQR = Q3 - Q1. Contoh: jika Q1 = 4 dan Q3 = 12, maka IQR = 12 - 4 = 8.";
+    return "Jangkauan interkuartil adalah selisih kuartil ketiga dan kuartil pertama. Rumusnya IQR = Q3 - Q1. Jika Q1 = 4 dan Q3 = 12, maka IQR = 8.";
   }
 
   if (text.includes("jangkauan")) {
-    return "Jangkauan adalah selisih antara nilai terbesar dan nilai terkecil dalam suatu kumpulan data. Rumus: R = X maksimum - X minimum. Contoh: data 4, 6, 7, 8, 10. Nilai terbesar adalah 10 dan terkecil 4. Jadi jangkauannya adalah 10 - 4 = 6.";
+    return "Jangkauan adalah selisih nilai terbesar dan terkecil. Rumus R = X maksimum - X minimum. Contoh: data 4, 6, 7, 8, 10. Jangkauannya adalah 10 - 4 = 6.";
   }
 
   if (text.includes("median")) {
-    return "Median adalah nilai tengah dari data yang telah diurutkan. Contoh: 3, 5, 7, 9, 11. Nilai tengahnya adalah 7, sehingga mediannya 7. Jika jumlah data genap, median diperoleh dari rata-rata dua nilai tengah.";
+    return "Median adalah nilai tengah dari data yang sudah diurutkan. Contoh: 3, 5, 7, 9, 11. Mediannya adalah 7.";
   }
 
   if (text.includes("kuartil")) {
-    return "Kuartil adalah nilai yang membagi data yang telah diurutkan menjadi empat bagian. Terdapat tiga kuartil, yaitu Q1 (kuartil bawah), Q2 (median), dan Q3 (kuartil atas).";
+    return "Kuartil membagi data yang sudah diurutkan menjadi empat bagian. Terdapat Q1 (kuartil bawah), Q2 (median), dan Q3 (kuartil atas).";
   }
 
   if (text.includes("penyebaran data")) {
-    return "Penyebaran data adalah ukuran yang menunjukkan seberapa jauh atau dekat nilai-nilai data tersebar. Contoh ukuran penyebaran data adalah jangkauan dan jangkauan interkuartil.";
+    return "Penyebaran data menunjukkan seberapa jauh nilai-nilai dalam kumpulan data tersebar. Contoh ukurannya adalah jangkauan dan jangkauan interkuartil.";
   }
 
-  if (
-    text.includes("halo") ||
-    text.includes("hai") ||
-    text.includes("hi")
-  ) {
-    return "Halo! Selamat datang di Ruang Data. Saya siap menemanimu belajar materi penyebaran data. Mau belajar tentang jangkauan, median, atau kuartil?";
+  if (["hai", "halo", "hi"].some((word) => text.includes(word))) {
+    return "Halo! Selamat datang di Ruang Data. Mau belajar tentang jangkauan, median, atau kuartil?";
   }
 
-  return "Pertanyaan yang menarik! Saya AI Tutor Ruang Data. Kita sedang mempelajari penyebaran data kelas VIII, seperti jangkauan, median, kuartil, dan jangkauan interkuartil. Coba tanyakan salah satu materi tersebut, ya!";
+  return "Saya AI Tutor Ruang Data. Saya siap membantu kamu belajar penyebaran data kelas VIII. Silakan tanyakan tentang jangkauan, median, kuartil, atau jangkauan interkuartil.";
 }
 
-// ENDPOINT CHAT
+app.get("/", (req, res) => {
+  res.send("AI Tutor Ruang Data aktif!");
+});
+
 app.post("/api/chat", async (req, res) => {
   const message = req.body.message || "";
 
-  console.log("Pesan siswa:", message);
-
   if (!message.trim()) {
-    return res.status(400).json({
-      error: "Pesan tidak boleh kosong."
-    });
+    return res.status(400).json({ error: "Pesan tidak boleh kosong." });
   }
 
-  // Jawaban materi yang tersedia diberikan langsung
-  // agar siswa tidak perlu menunggu Gemini.
+  console.log("Pesan siswa:", message);
+
   const keywords = [
     "jangkauan",
     "median",
@@ -76,67 +71,45 @@ app.post("/api/chat", async (req, res) => {
     "hi"
   ];
 
-  const lowerMessage = message.toLowerCase();
-
-  if (keywords.some((word) => lowerMessage.includes(word))) {
-    const reply = fallbackTutor(message);
-
+  if (keywords.some((word) => message.toLowerCase().includes(word))) {
     console.log("Mode: JAWABAN CADANGAN");
 
     return res.json({
-      reply,
+      reply: fallbackTutor(message),
       source: "fallback"
     });
   }
 
-  // Untuk pertanyaan lain, coba Gemini.
   try {
-    if (!ai) {
-      throw new Error("GEMINI_API_KEY belum tersedia.");
-    }
+    if (!ai) throw new Error("API Key belum tersedia.");
 
     const result = await ai.models.generateContent({
       model: MODEL_NAME,
       contents: `Kamu adalah AI Tutor Ruang Data untuk siswa kelas VIII SMP.
-Bantu siswa belajar penyebaran data dengan bahasa sederhana.
-Gunakan penjelasan bertahap, contoh, dan pertanyaan pemantik.
-Jangan langsung memberikan jawaban jika siswa perlu dibimbing.
-
+Jelaskan penyebaran data dengan bahasa sederhana, bertahap, dan berikan contoh.
 Pertanyaan siswa: ${message}`
     });
 
-    const reply = result.text;
-
-    if (!reply) {
-      throw new Error("Gemini tidak memberikan jawaban.");
-    }
-
-    console.log("Mode: GEMINI");
+    if (!result.text) throw new Error("Jawaban Gemini kosong.");
 
     return res.json({
-      reply,
+      reply: result.text,
       source: "gemini"
     });
-
   } catch (error) {
     console.log("Gemini gagal:", error.message);
 
-    const reply = fallbackTutor(message);
-
-    console.log("Mode: JAWABAN CADANGAN AKTIF");
-
     return res.json({
-      reply,
+      reply: fallbackTutor(message),
       source: "fallback"
     });
   }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log("----------------------------------");
   console.log("AI TUTOR RUANG DATA AKTIF");
-  console.log(`Server: http://localhost:${PORT}`);
-  console.log(`Model: ${MODEL_NAME}`);
+  console.log(`Server: port ${PORT}`);
   console.log("Mode cadangan: AKTIF");
   console.log("----------------------------------");
 });
