@@ -1,87 +1,80 @@
+
 import { GoogleGenAI } from "@google/genai";
-
-const MODEL_NAME = "gemini-2.5-flash"; // sesuaikan jika modelmu berbeda
-
-const ai = process.env.GEMINI_API_KEY
-  ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
-  : null;
 
 function fallbackTutor(message) {
   const text = message.toLowerCase();
 
   if (text.includes("jangkauan interkuartil") || text.includes("iqr")) {
-    return "Jangkauan interkuartil adalah selisih kuartil ketiga dan kuartil pertama. Rumusnya IQR = Q3 - Q1. Jika Q1 = 4 dan Q3 = 12, maka IQR = 8.";
+    return "Jangkauan interkuartil adalah selisih kuartil ketiga dan kuartil pertama. Rumus IQR = Q3 - Q1.";
   }
 
   if (text.includes("jangkauan")) {
-    return "Jangkauan adalah selisih nilai terbesar dan terkecil. Rumus R = X maksimum - X minimum. Contoh: data 4, 6, 7, 8, 10. Jangkauannya adalah 10 - 4 = 6.";
+    return "Jangkauan adalah selisih nilai terbesar dan terkecil. Rumus R = X maksimum - X minimum. Contoh: 10 - 4 = 6.";
   }
 
   if (text.includes("median")) {
-    return "Median adalah nilai tengah dari data yang sudah diurutkan. Contoh: 3, 5, 7, 9, 11. Mediannya adalah 7.";
+    return "Median adalah nilai tengah dari data yang sudah diurutkan.";
   }
 
   if (text.includes("kuartil")) {
-    return "Kuartil membagi data yang sudah diurutkan menjadi empat bagian. Terdapat Q1 (kuartil bawah), Q2 (median), dan Q3 (kuartil atas).";
+    return "Kuartil membagi data menjadi empat bagian, yaitu Q1, Q2, dan Q3.";
   }
 
   if (text.includes("penyebaran data")) {
-    return "Penyebaran data menunjukkan seberapa jauh nilai-nilai dalam kumpulan data tersebar. Contoh ukurannya adalah jangkauan dan jangkauan interkuartil.";
+    return "Penyebaran data menunjukkan seberapa jauh nilai-nilai dalam suatu kumpulan data tersebar.";
   }
 
-  if (["hai", "halo", "hi"].some((word) => text.includes(word))) {
-    return "Halo! Selamat datang di Ruang Data. Mau belajar tentang jangkauan, median, atau kuartil?";
-  }
-
-  return "Saya AI Tutor Ruang Data. Saya siap membantu kamu belajar penyebaran data kelas VIII. Silakan tanyakan tentang jangkauan, median, kuartil, atau jangkauan interkuartil.";
+  return "Saya AI Tutor Ruang Data. Silakan tanyakan materi penyebaran data kelas VIII.";
 }
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
-  const message = req.body?.message || "";
+  const message = req.body?.message;
 
-  if (!message.trim()) {
-    return res.status(400).json({ error: "Pesan tidak boleh kosong." });
-  }
-
-  const keywords = [
-    "jangkauan",
-    "median",
-    "kuartil",
-    "penyebaran data",
-    "halo",
-    "hai",
-    "hi"
-  ];
-
-  if (keywords.some((word) => message.toLowerCase().includes(word))) {
-    return res.status(200).json({
-      reply: fallbackTutor(message),
-      source: "fallback"
+  if (!message || typeof message !== "string" || !message.trim()) {
+    return res.status(400).json({
+      error: "Pesan tidak boleh kosong."
     });
   }
 
   try {
-    if (!ai) throw new Error("API Key belum tersedia.");
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error("API Key belum tersedia.");
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: apiKey
+    });
 
     const result = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model: "gemini-2.5-flash",
       contents: `Kamu adalah AI Tutor Ruang Data untuk siswa kelas VIII SMP.
-Jelaskan penyebaran data dengan bahasa sederhana, bertahap, dan berikan contoh.
+
+Bantu siswa memahami materi penyebaran data dengan bahasa Indonesia yang sederhana dan mudah dipahami.
+
+Berikan penjelasan bertahap, rumus, dan contoh penyelesaian jika diperlukan.
+
 Pertanyaan siswa: ${message}`
     });
 
-    if (!result.text) throw new Error("Jawaban Gemini kosong.");
+    if (!result.text) {
+      throw new Error("Jawaban Gemini kosong.");
+    }
 
     return res.status(200).json({
       reply: result.text,
       source: "gemini"
     });
+
   } catch (error) {
-    console.log("Gemini gagal:", error.message);
+    console.error("Gemini Error:", error.message);
 
     return res.status(200).json({
       reply: fallbackTutor(message),

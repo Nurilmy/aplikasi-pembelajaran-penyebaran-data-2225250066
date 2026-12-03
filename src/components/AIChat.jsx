@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import "./AIChat.css";
 
@@ -46,11 +47,13 @@ function AIChat() {
         { role: "assistant", text: data.reply },
       ]);
     } catch (error) {
+      console.error(error);
+
       setRiwayat((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: "Maaf, AI Tutor sedang mengalami gangguan. Coba kirim ulang pertanyaanmu sebentar lagi.",
+          text: "Maaf, AI Tutor belum terhubung. Pastikan backend server berjalan.",
         },
       ]);
     } finally {
@@ -91,6 +94,7 @@ function AIChat() {
           placeholder="Tulis pertanyaanmu..."
           disabled={loading}
         />
+
         <button type="submit" disabled={loading}>
           Kirim
         </button>
